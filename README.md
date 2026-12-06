@@ -4,6 +4,10 @@ Ultra-lightweight Rust smart fan and thermal controller for **Lenovo Legion 5 15
 
 Built to eliminate lingering idle fan noise and slow post-load spin-down without legacy vulnerable kernel drivers (`RwDrv.sys` / `WinRing0`) or heavy background UI frameworks.
 
+> **Download:** Grab the ready-to-run `legion-fan.exe` or zip archive from **[Releases](https://github.com/konstruktorpl/LegionFlow/releases/latest)**.
+
+![LegionFlow Dashboard](assets/screenshot-dashboard.png)
+
 ## Features
 
 - **Minimal memory footprint in tray:** Single native Rust binary (~1 MB). Runs silently in the system tray (~12 MB Working Set / ~2 MB private memory). Clicking the tray spawns an on-demand WebView2 UI child process (`--ui`); closing the window exits the UI process completely and returns 100% of its memory to Windows.
