@@ -6,7 +6,7 @@ Built to eliminate lingering idle fan noise and slow post-load spin-down without
 
 > **Download:** Grab the ready-to-run `legion-fan.exe` or zip archive from **[Releases](https://github.com/konstruktorpl/LegionFlow/releases/latest)**.
 
-![LegionFlow Dashboard](assets/screenshot-dashboard.png)
+![LegionFlow Dashboard](assets/dashboard.png)
 
 ## Features
 
@@ -28,26 +28,27 @@ Built to eliminate lingering idle fan noise and slow post-load spin-down without
 
 ## Prerequisites
 
-- **Rust toolchain** (`stable-x86_64-pc-windows-msvc` + Visual Studio C++ Build Tools)
-- **[PawnIO](https://pawnio.eu/)** signed Windows driver (installed automatically by `setup_and_probe.ps1`)
+- **[PawnIO](https://github.com/namazso/PawnIO.Setup/releases/latest)** signed Windows driver (`PawnIO_setup.exe`)
 - **Administrator privileges** for EC access (can be configured for UAC-free autostart via Task Scheduler directly in Settings)
+- *(Only if building from source)* **Rust toolchain** (`stable-x86_64-pc-windows-msvc` + Visual Studio C++ Build Tools)
 
 ## Quick Start
 
-1. **Install PawnIO & run read-only hardware probe (recommended first step):**
+1. **Install the signed [PawnIO](https://github.com/namazso/PawnIO.Setup/releases/latest) driver.**
+2. **Download `legion-fan.exe`** from [Releases](https://github.com/konstruktorpl/LegionFlow/releases/latest) (or build from source with `cargo build --release`).
+3. **(Optional) Run a read-only hardware probe** from an elevated PowerShell:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\setup_and_probe.ps1
+   .\legion-fan.exe --probe
    ```
-   This builds the release binary if needed, downloads/installs official `PawnIO_setup.exe`, verifies Chip ID `0x8227`, prints your live sensors + factory EC fan curve, and saves a factory backup to `%APPDATA%\LegionFlow\stock_curve_backup.json`.
-
-2. **Build & launch LegionFlow:**
+   Verifies Chip ID `0x8227`, prints your live sensors and factory EC fan curve, and saves a factory backup to `%APPDATA%\LegionFlow\stock_curve_backup.json`.
+4. **Launch LegionFlow** as Administrator:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\run_legionflow.ps1
+   .\legion-fan.exe --open-ui
    ```
-
-3. **Test without EC hardware / admin privileges (simulation mode):**
+   Enable **Start with Windows (no UAC)** inside **Settings** for automatic background startup in the system tray.
+5. **Try without EC hardware / admin privileges (simulation mode):**
    ```powershell
-   cargo run -- --mock --open-ui
+   .\legion-fan.exe --mock --open-ui
    ```
 
 ## CLI Flags
