@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>LegionFlow</title>
+<style>
+  :root {
+    --sidebar-bg: #09090b;
+    --bg: #0b0b0d;
+    --card: #111114;
+    --card-inner: #141418;
+    --card-hover: #17171b;
+    --tooltip-bg: #18181c;
+    --border: rgba(255, 255, 255, 0.07);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text-1: #f4f4f5;
+    --text-2: #8e8e98;
+    --text-3: #5b5b65;
+    --emerald: #34d399;
+    --emerald-bg: rgba(52, 211, 153, 0.12);
+    --coral: #f87171;
+    --coral-bg: rgba(248, 113, 113, 0.12);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.12);
+    --btn-bg: #f4f4f5;
+    --btn-ink: #09090b;
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+    --sans: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "Cascadia Mono", "Consolas", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    background: var(--bg);
+    color: var(--text-1);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 216px 1fr;
+    height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--border);
+    padding: 16px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 8px 16px;
+  }
+  .brand-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-1);
+    letter-spacing: -0.01em;
+  }
+
+  .nav-group-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-3);
+    padding: 12px 10px 6px;
+  }
+  .nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--text-2);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
+  }
+  .nav-item:hover {
+    color: var(--text-1);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .nav-item.active {
+    background: var(--card-hover);
+    color: var(--text-1);
+    border-color: var(--border);
+  }
+  .nav-item svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
+
+  .sidebar-footer {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sf-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-1);
+  }
+  .sf-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-2);
+  }
+  .sf-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+  }
+  .sf-dot.warn { background: var(--amber); }
+  .sf-dot.hot { background: var(--coral); }
+
+  /* Main content */
+  .main {
+    background: var(--bg);
+    padding: 20px 24px 24px;
+    overflow-y: auto;
+    min-width: 0;
+  }
+  .main::-webkit-scrollbar { width: 8px; }
+  .main::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .page-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text-1);
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Buttons */
+  .btn {
+    font-family: var(--sans);
+    background: var(--card);
+    color: var(--text-1);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.14s var(--ease), border-color 0.14s var(--ease), transform 0.08s var(--ease);
+  }
+  .btn:hover { background: var(--card-hover); border-color: var(--border-strong); }
+  .btn:active { transform: scale(0.985); }
+  .btn.primary {
+    background: var(--btn-bg);
+    border-color: var(--btn-bg);
+    color: var(--btn-ink);
+    font-weight: 600;
+  }
+  .btn.primary:hover { background: #ffffff; border-color: #ffffff; }
+  .btn.sm { padding: 5px 10px; font-size: 11.5px; border-radius: 7px; }
+
+  /* Segmented */
+  .seg {
+    display: inline-flex;
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg button {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-2);
+    padding: 4px 10px;
+    font-family: var(--sans);
+    font-size: 11.5px;
+    font-weight: 500;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.12s var(--ease), color 0.12s var(--ease);
+  }
+  .seg button:hover { color: var(--text-1); }
+  .seg button.active {
+    background: var(--card-hover);
+    color: var(--text-1);
+    border-color: var(--border-strong);
+  }
+
+  /* Banner */
+  .banner {
+    margin-bottom: 14px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(248, 113, 113, 0.3);
+    background: rgba(248, 113, 113, 0.08);
+    color: #fca5a5;
+    font-size: 12px;
+    display: none;
+  }
+
+  /* Cards & KPIs */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .kpi-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .badge.good { color: var(--emerald); background: var(--emerald-bg); }
+  .badge.bad { color: var(--coral); background: var(--coral-bg); }
+  .badge.warn { color: var(--amber); background: var(--amber-bg); }
+  .badge.muted { color: var(--text-2); background: rgba(255,255,255,0.05); }
+  .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .kpi-bottom {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .kpi-val {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--text-1);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .kpi-delta {
+    font-size: 12px;
+    color: var(--text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .kpi-delta .good { color: var(--emerald); }
+  .kpi-delta .bad { color: var(--coral); }
+
+  /* Hero card */
+  .hero-card { margin-bottom: 12px; }
+  .hero-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .hero-title { font-size: 12px; color: var(--text-2); font-weight: 500; }
+  .hero-big {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-1);
+    margin-top: 4px;
+  }
+
+  /* Underline tabs */
+  .tabs-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    margin-top: 12px;
+    margin-bottom: 12px;
+    gap: 12px;
+  }
+  .tabs {
+    display: flex;
+    gap: 20px;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 8px 2px;
+    margin-bottom: -1px;
+    color: var(--text-2);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.14s var(--ease), border-color 0.14s var(--ease);
+  }
+  .tab-btn:hover { color: var(--text-1); }
+  .tab-btn.active {
+    color: var(--text-1);
+    border-bottom-color: var(--text-1);
+  }
+
+  svg.curve-svg {
+    width: 100%;
+    height: 224px;
+    display: block;
+    touch-action: none;
+  }
+  canvas.hist-canvas {
+    width: 100%;
+    height: 224px;
+    display: block;
+  }
+
+  /* Bottom 2-column row */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 12px;
+  }
+
+  .seg-meter {
+    display: flex;
+    gap: 4px;
+    height: 6px;
+    margin: 12px 0 14px;
+  }
+  .seg-meter span {
+    border-radius: 3px;
+    background: var(--border-strong);
+    transition: width 0.25s var(--ease);
+  }
+  .seg-meter span.s1 { background: #f4f4f5; }
+  .seg-meter span.s2 { background: #71717a; }
+  .seg-meter span.s3 { background: #3f3f46; }
+  .seg-meter span.s4 { background: #27272a; }
+
+  .subcards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .subcard {
+    background: var(--card-inner);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .subcard-label { font-size: 11.5px; color: var(--text-2); }
+  .subcard-val { font-size: 18px; font-weight: 600; color: var(--text-1); margin-top: 6px; }
+  .subcard-sub { font-family: var(--mono); font-size: 11px; color: var(--text-3); margin-top: 3px; }
+
+  /* Bar chart in bottom right card */
+  .proc-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    height: 86px;
+    margin-top: 14px;
+    padding-top: 8px;
+  }
+  .pbar-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    height: 100%;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  .pbar-track {
+    width: 100%;
+    max-width: 22px;
+    height: 60px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 4px;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+  }
+  .pbar-fill {
+    width: 100%;
+    background: #d4d4d8;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.25s var(--ease);
+  }
+  .pbar-name {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--text-3);
+    width: 100%;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Table */
+  .table-wrap {
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--sidebar-bg);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+    font-family: var(--mono);
+  }
+  tr:last-child td { border-bottom: none; }
+  th {
+    font-family: var(--sans);
+    background: var(--card-inner);
+    color: var(--text-2);
+    font-weight: 500;
+    font-size: 11.5px;
+  }
+  tr.active-step { background: rgba(255, 255, 255, 0.05); }
+  tr.active-step td:first-child { color: var(--emerald); font-weight: 600; }
+
+  input[type="number"] {
+    font-family: var(--mono);
+    background: var(--card);
+    color: var(--text-1);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 3px 4px;
+    font-size: 11.5px;
+    width: 46px;
+    text-align: center;
+  }
+  input[type="number"]:focus { outline: 1px solid var(--text-2); border-color: var(--border-strong); }
+
+  /* Settings & Switches */
+  .settings-list { display: flex; flex-direction: column; gap: 8px; }
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--card-inner);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .setting-label { font-size: 13px; color: var(--text-1); font-weight: 500; }
+  .setting-sub { font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
+
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 34px;
+    height: 19px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease);
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    left: 2px;
+    top: 2px;
+    border-radius: 50%;
+    background: var(--text-2);
+    transition: transform 0.16s var(--ease), background-color 0.16s var(--ease);
+  }
+  .switch input:checked + .slider {
+    background: var(--btn-bg);
+    border-color: var(--btn-bg);
+  }
+  .switch input:checked + .slider::before {
+    transform: translateX(15px);
+    background: var(--btn-ink);
+  }
+
+  .proc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+    background: var(--card-inner);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 6px;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 184px 1fr; }
+    .kpi-grid, .bottom-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Left Sidebar -->
+  <aside class="sidebar">
+    <div>
+      <div class="brand-row">
+        <div class="brand-left">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <rect x="2" y="2" width="5" height="5" rx="1" fill="#f4f4f5"/>
+            <rect x="9" y="2" width="5" height="5" rx="1" fill="#f4f4f5" opacity="0.45"/>
+            <rect x="2" y="9" width="5" height="5" rx="1" fill="#f4f4f5" opacity="0.45"/>
+            <rect x="9" y="9" width="5" height="5" rx="1" fill="#f4f4f5"/>
+            <rect x="13" y="13" width="3" height="3" rx="0.5" fill="#34d399"/>
+          </svg>
+          <span class="brand-name">LegionFlow</span>
+        </div>
+      </div>
+
+      <div class="nav-group-label" id="navGroupMonitor">Monitor</div>
+      <div class="nav-list">
+        <button class="nav-item active" data-page="overview" onclick="switchPage('overview')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span id="navOverview">Overview</span>
+        </button>
+        <button class="nav-item" data-page="curve" onclick="switchPage('curve')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+          <span id="navCurve">Fan curve</span>
+        </button>
+        <button class="nav-item" data-page="processes" onclick="switchPage('processes')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h4l3-7 4 14 3-7h2"/></svg>
+          <span id="navProcesses">Processes</span>
+        </button>
+      </div>
+
+      <div class="nav-group-label" id="navGroupSystem">System</div>
+      <div class="nav-list">
+        <button class="nav-item" data-page="settings" onclick="switchPage('settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.45 1.07H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span id="navSettings">Settings</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="sf-head">
+        <span id="sfChip">IT8227E EC</span>
+        <span class="sf-dot" id="sfDot"></span>
+      </div>
+      <div class="sf-sub" id="sfProfile">Silent 0 RPM · 11.8 MB</div>
+      <button class="btn sm" id="btnSideCooldown" onclick="manualCooldown()">Reset hysteresis</button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="main">
+    <div class="banner" id="warnBanner"></div>
+
+    <!-- PAGE: OVERVIEW -->
+    <section class="page active" id="page-overview">
+      <div class="page-header">
+        <h1 class="page-title" id="titleOverview">Dashboard</h1>
+        <div class="header-actions">
+          <div class="seg" id="presetSegTop">
+            <button data-prof="smart_silent" onclick="setProfile('smart_silent')">Silent 0 RPM</button>
+            <button data-prof="balanced_fast" onclick="setProfile('balanced_fast')">Balanced</button>
+            <button data-prof="gaming_cool" onclick="setProfile('gaming_cool')">Gaming</button>
+            <button data-prof="stock" onclick="setProfile('stock')">Stock EC</button>
+          </div>
+          <button class="btn sm" id="btnMockBurst" style="display:none" onclick="triggerMock()">Load burst</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-top">
+            <span class="kpi-label">CPU i7-10750H</span>
+            <span class="badge good" id="cpuBadge"><span class="badge-dot"></span><span>0.0°C/s</span></span>
+          </div>
+          <div class="kpi-bottom">
+            <span class="kpi-val" id="kpiCpu">--°C</span>
+            <span class="kpi-delta" id="kpiCpuDelta">--% load</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="kpi-top">
+            <span class="kpi-label" id="lblGpuCard">GPU &amp; Board</span>
+            <span class="badge good" id="gpuBadge"><span class="badge-dot"></span><span>Asleep</span></span>
+          </div>
+          <div class="kpi-bottom">
+            <span class="kpi-val" id="kpiGpu">--°C</span>
+            <span class="kpi-delta" id="kpiGpuDelta">Board --°C</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="kpi-top">
+            <span class="kpi-label" id="lblFansCard">Fans</span>
+            <span class="badge good" id="fanBadge"><span class="badge-dot"></span><span>0 RPM</span></span>
+          </div>
+          <div class="kpi-bottom">
+            <span class="kpi-val" id="kpiFan1">-- RPM</span>
+            <span class="kpi-delta" id="kpiFanDelta">Fan 2: --</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Card -->
+      <div class="card hero-card">
+        <div class="hero-head">
+          <div>
+            <div class="hero-title" id="heroSubtitle">Thermal response &amp; curve</div>
+            <div class="hero-big" id="heroHeadline">-- RPM</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="badge good" id="verdictBadge"><span class="badge-dot"></span><span id="verdictBadgeText">Silent (0 RPM)</span></span>
+            <button class="btn primary sm" id="btnApplyHero" style="display:none" onclick="applyCurve()">Apply curve</button>
+          </div>
+        </div>
+
+        <div class="tabs-bar">
+          <div class="tabs">
+            <button class="tab-btn active" id="heroTabCurve" onclick="setHeroTab('curve')">Fan curve</button>
+            <button class="tab-btn" id="heroTabHist" onclick="setHeroTab('history')">5-min history</button>
+          </div>
+          <span class="sf-sub" id="verdictDetailInline">Waiting for telemetry</span>
+        </div>
+
+        <div id="heroPaneCurve">
+          <svg class="curve-svg" id="curveSvgHero" viewBox="0 0 760 224"></svg>
+        </div>
+        <div id="heroPaneHistory" style="display:none">
+          <canvas class="hist-canvas" id="histCanvasHero" width="760" height="224"></canvas>
+        </div>
+      </div>
+
+      <!-- Bottom 2-col row -->
+      <div class="bottom-grid">
+        <div class="card">
+          <div class="kpi-top">
+            <span class="kpi-label" id="lblStatusCard">Thermal management</span>
+            <span class="sf-sub" id="powerText">AC · 100%</span>
+          </div>
+          <div class="tabs-bar" style="margin-top:8px;margin-bottom:10px;">
+            <div class="tabs">
+              <button class="tab-btn active" id="btmTabStatus" onclick="setBottomTab('status')">Status</button>
+              <button class="tab-btn" id="btmTabAuto" onclick="setBottomTab('auto')">Automation</button>
+            </div>
+          </div>
+          <div class="seg-meter" id="segMeter">
+            <span class="s1" style="width:35%"></span>
+            <span class="s2" style="width:25%"></span>
+            <span class="s3" style="width:20%"></span>
+            <span class="s4" style="width:20%"></span>
+          </div>
+          <div class="subcards" id="btmPaneStatus">
+            <div class="subcard">
+              <div class="subcard-label" id="lblSubState">Controller state</div>
+              <div class="subcard-val" id="subStateVal">--</div>
+              <div class="subcard-sub" id="subStateSub">Turbo: --</div>
+            </div>
+            <div class="subcard">
+              <div class="subcard-label" id="lblSubEc">EC table &amp; resets</div>
+              <div class="subcard-val" id="subEcVal">--</div>
+              <div class="subcard-sub" id="subEcSub">Cooldown resets: 0</div>
+            </div>
+          </div>
+          <div class="subcards" id="btmPaneAuto" style="display:none">
+            <div class="subcard">
+              <div class="subcard-label" id="lblSubCd">Smart cooldown</div>
+              <div class="subcard-val" id="subCdVal">On</div>
+              <div class="subcard-sub" id="subCdSub">Idle trigger: 6s</div>
+            </div>
+            <div class="subcard">
+              <div class="subcard-label" id="lblSubTb">Idle Turbo Boost</div>
+              <div class="subcard-val" id="subTbVal">Suppressed</div>
+              <div class="subcard-sub" id="subTbSub">NVML sleep guard: On</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="kpi-top">
+            <span class="kpi-label" id="lblLoadCard">System load &amp; processes</span>
+            <button class="btn sm" id="btnViewProcs" onclick="switchPage('processes')">Details</button>
+          </div>
+          <div class="kpi-bottom" style="margin-top:10px;">
+            <span class="kpi-val" id="loadCardPct">--%</span>
+            <span class="kpi-delta" id="loadCardSub">CPU utilization</span>
+          </div>
+          <div class="proc-bars" id="procBars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE: FAN CURVE -->
+    <section class="page" id="page-curve">
+      <div class="page-header">
+        <h1 class="page-title" id="titleCurvePage">EC fan curve</h1>
+        <div class="header-actions">
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);cursor:pointer;margin-right:4px;">
+            <span class="switch">
+              <input type="checkbox" id="chkMiniCurve" onchange="markDirty()" />
+              <span class="slider"></span>
+            </span>
+            <span id="lblMiniCurve">0 RPM on cool</span>
+          </label>
+          <button class="btn" id="btnRestorePage" onclick="restoreStock()">Stock EC</button>
+          <button class="btn primary" id="btnApplyPage" onclick="applyCurve()">Apply to EC</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div class="seg" id="presetSegPage">
+            <button data-prof="smart_silent" onclick="setProfile('smart_silent')">Silent 0 RPM</button>
+            <button data-prof="balanced_fast" onclick="setProfile('balanced_fast')">Balanced</button>
+            <button data-prof="gaming_cool" onclick="setProfile('gaming_cool')">Gaming</button>
+            <button data-prof="stock" onclick="setProfile('stock')">Stock EC</button>
+            <button data-prof="custom" onclick="setProfile('custom')">Custom</button>
+          </div>
+          <span class="sf-sub" id="curvePageHint">Drag points vertically for RPM or horizontally for CPU °C (127 = no ceiling)</span>
+        </div>
+
+        <svg class="curve-svg" id="curveSvgPage" viewBox="0 0 760 224" style="margin-top:14px;"></svg>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>RPM</th>
+                <th>CPU max/min</th>
+                <th>GPU max/min</th>
+                <th>IC max/min</th>
+                <th id="thAcc">Acc</th>
+                <th id="thDec">Dec</th>
+              </tr>
+            </thead>
+            <tbody id="curveBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE: PROCESSES -->
+    <section class="page" id="page-processes">
+      <div class="page-header">
+        <h1 class="page-title" id="titleProcPage">Processes &amp; noise diagnostics</h1>
+        <button class="btn" id="btnProcCooldown" onclick="manualCooldown()">Reset hysteresis</button>
+      </div>
+
+      <div class="card" style="margin-bottom:12px;">
+        <div class="kpi-label" id="lblCurrentReason">Current thermal verdict</div>
+        <div style="font-size:16px;font-weight:600;margin-top:6px;" id="procVerdictTitle">--</div>
+        <div style="font-size:12.5px;color:var(--text-2);margin-top:3px;" id="procVerdictDetail">--</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label" style="margin-bottom:10px;" id="lblActiveProcFull">Active CPU &amp; GPU processes</div>
+        <div id="procListFull"></div>
+      </div>
+    </section>
+
+    <!-- PAGE: SETTINGS -->
+    <section class="page" id="page-settings">
+      <div class="page-header">
+        <h1 class="page-title" id="titleSettingsPage">Settings</h1>
+        <button class="btn primary" id="btnSaveSettings" onclick="saveSettings()">Save</button>
+      </div>
+
+      <div class="card">
+        <div class="settings-list">
+          <div class="setting-row">
+            <div>
+              <div class="setting-label" id="lblLang">Language</div>
+              <div class="setting-sub" id="lblLangSub">Interface and tray context menu</div>
+            </div>
+            <div class="seg" id="langSeg">
+              <button data-lang="en" onclick="switchLanguage('en')">English</button>
+              <button data-lang="ru" onclick="switchLanguage('ru')">Русский</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label" id="lblCooldown">Smart cooldown</div>
+              <div class="setting-sub" id="lblCooldownSub">
+                Reset EC hysteresis after <input type="number" id="numCooldownSecs" min="2" max="30" style="width:42px" /> s of idle
+              </div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkCooldown" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label" id="lblTurbo">Suppress idle Turbo Boost</div>
+              <div class="setting-sub" id="lblTurboSub">Prevents 70°C temperature spikes from background tasks</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkTurbo" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label" id="lblNvml">Keep GTX 1650 asleep</div>
+              <div class="setting-sub" id="lblNvmlSub">Poll NVML only when GPU temp ≥ 40°C</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkNvml" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label" id="lblRestore">Restore stock curve on exit</div>
+              <div class="setting-sub" id="lblRestoreSub">Writes factory EC table back when quitting LegionFlow</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkRestore" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label" id="lblAutostart">Start with Windows (no UAC)</div>
+              <div class="setting-sub" id="lblAutostartSub">Uses Task Scheduler with highest privileges</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chkAutostart" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const I18N = {
+  en: {
+    navGroupMonitor: 'Monitor',
+    navGroupSystem: 'System',
+    navOverview: 'Overview',
+    navCurve: 'Fan curve',
+    navProcesses: 'Processes',
+    navSettings: 'Settings',
+    titleOverview: 'Dashboard',
+    titleCurvePage: 'EC fan curve',
+    titleProcPage: 'Processes & noise diagnostics',
+    titleSettingsPage: 'Settings',
+    resetHyst: 'Reset hysteresis',
+    stockEc: 'Stock EC',
+    mockBurst: 'Load burst',
+    load: 'load',
+    gpuCard: 'GPU & Board',
+    asleep: 'Asleep',
+    active: 'Active',
+    board: 'Board',
+    fansCard: 'Fans',
+    fan2: 'Fan 2',
+    target: 'Target',
+    step: 'Step',
+    heroSubtitle: 'Thermal response & curve',
+    heroTabCurve: 'Fan curve',
+    heroTabHist: '5-min history',
+    applyCurve: 'Apply curve',
+    applyToEc: 'Apply to EC',
+    miniCurve: '0 RPM on cool',
+    curveHint: 'Drag points vertically for RPM or horizontally for CPU °C (127 = no ceiling)',
+    statusCard: 'Thermal management',
+    btmStatus: 'Status',
+    btmAuto: 'Automation',
+    subState: 'Controller state',
+    subEc: 'EC table & resets',
+    resets: 'Cooldown resets',
+    subCd: 'Smart cooldown',
+    subTb: 'Idle Turbo Boost',
+    on: 'On',
+    off: 'Off',
+    suppressed: 'Suppressed',
+    enabled: 'Enabled',
+    idleTrig: 'Idle trigger',
+    nvmlGuard: 'NVML sleep guard',
+    loadCard: 'System load & processes',
+    details: 'Details',
+    cpuUtil: 'CPU utilization',
+    currentReason: 'Current thermal verdict',
+    activeProcFull: 'Active CPU & GPU processes',
+    procEmpty: 'Background load is minimal',
+    save: 'Save',
+    lang: 'Language',
+    langSub: 'Interface and tray context menu',
+    cooldown: 'Smart cooldown',
+    cooldownPre: 'Reset EC hysteresis after ',
+    cooldownPost: ' s of idle',
+    turbo: 'Suppress idle Turbo Boost',
+    turboSub: 'Prevents 70°C temperature spikes from background tasks',
+    nvml: 'Keep GTX 1650 asleep',
+    nvmlSub: 'Poll NVML only when GPU temp ≥ 40°C',
+    restore: 'Restore stock curve on exit',
+    restoreSub: 'Writes factory EC table back when quitting LegionFlow',
+    autostart: 'Start with Windows (no UAC)',
+    autostartSub: 'Uses Task Scheduler with highest privileges',
+    ac: 'AC',
+    battery: 'Battery',
+    mb: 'MB',
+    w: 'W',
+    presets: { smart_silent: 'Silent 0 RPM', balanced_fast: 'Balanced', gaming_cool: 'Gaming', stock: 'Stock EC', custom: 'Custom' },
+    thAcc: 'Acc',
+    thDec: 'Dec',
+    modeEc: 'IT8227E EC',
+    modeSim: 'Simulation',
+    modeRo: 'Read-only',
+  },
+  ru: {
+    navGroupMonitor: 'Монитор',
+    navGroupSystem: 'Система',
+    navOverview: 'Обзор',
+    navCurve: 'Кривая EC',
+    navProcesses: 'Процессы',
+    navSettings: 'Настройки',
+    titleOverview: 'Обзор',
+    titleCurvePage: 'Кривая охлаждения EC',
+    titleProcPage: 'Процессы и причины шума',
+    titleSettingsPage: 'Настройки',
+    resetHyst: 'Сбросить обороты',
+    stockEc: 'Сток EC',
+    mockBurst: 'Тест нагрузки',
+    load: 'нагр.',
+    gpuCard: 'GPU и Плата',
+    asleep: 'Сон',
+    active: 'Активна',
+    board: 'Плата',
+    fansCard: 'Вентиляторы',
+    fan2: 'Фан 2',
+    target: 'Цель',
+    step: 'Шаг',
+    heroSubtitle: 'Отклик охлаждения и кривая',
+    heroTabCurve: 'Кривая EC',
+    heroTabHist: 'История 5 мин',
+    applyCurve: 'Применить',
+    applyToEc: 'Записать в EC',
+    miniCurve: '0 RPM при охлаждении',
+    curveHint: 'Тяните точки вверх/вниз для RPM или влево/вправо для °C (127 = без потолка)',
+    statusCard: 'Управление охлаждением',
+    btmStatus: 'Состояние',
+    btmAuto: 'Автоматика',
+    subState: 'Состояние контроллера',
+    subEc: 'Таблица EC и сбросы',
+    resets: 'Сбросов гистерезиса',
+    subCd: 'Smart Cooldown',
+    subTb: 'Turbo Boost в простое',
+    on: 'Вкл',
+    off: 'Выкл',
+    suppressed: 'Приглушён',
+    enabled: 'Активен',
+    idleTrig: 'Порог простоя',
+    nvmlGuard: 'Защита сна NVML',
+    loadCard: 'Нагрузка и процессы',
+    details: 'Подробнее',
+    cpuUtil: 'Загрузка процессора',
+    currentReason: 'Текущая причина работы кулеров',
+    activeProcFull: 'Активные процессы CPU и GPU',
+    procEmpty: 'Фоновая нагрузка минимальна',
+    save: 'Сохранить',
+    lang: 'Язык',
+    langSub: 'Интерфейс и контекстное меню в трее',
+    cooldown: 'Smart Cooldown',
+    cooldownPre: 'Сброс гистерезиса EC через ',
+    cooldownPost: ' с простоя',
+    turbo: 'Глушить Turbo Boost в простое',
+    turboSub: 'Убирает фоновые скачки температуры до 70°C',
+    nvml: 'Не будить GTX 1650 в простое',
+    nvmlSub: 'Опрос NVML только при температуре GPU ≥ 40°C',
+    restore: 'Возвращать сток EC при выходе',
+    restoreSub: 'Записывает заводскую кривую обратно при закрытии LegionFlow',
+    autostart: 'Автозапуск с Windows (без UAC)',
+    autostartSub: 'Через Планировщик задач с повышенными правами',
+    ac: 'От сети',
+    battery: 'Батарея',
+    mb: 'МБ',
+    w: 'Вт',
+    presets: { smart_silent: 'Тихий 0 RPM', balanced_fast: 'Баланс', gaming_cool: 'Игры', stock: 'Заводская EC', custom: 'Своя' },
+    thAcc: 'Разг.',
+    thDec: 'Спад',
+    modeEc: 'IT8227E EC',
+    modeSim: 'Симуляция',
+    modeRo: 'Только чтение',
+  }
+};
+
+let state = null;
+let historyData = [];
+let editedCurve = null;
+let curveDirty = false;
+let settingsLoaded = false;
+let currentLang = 'en';
+let currentPage = 'overview';
+let heroTab = 'curve';
+let bottomTab = 'status';
+let dragState = { idx: -1, svgEl: null };
+
+function switchPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+  if (page === 'overview') {
+    drawCurveSvg('curveSvgHero');
+    drawHistory();
+  } else if (page === 'curve') {
+    drawCurveSvg('curveSvgPage');
+  }
+}
+
+function setHeroTab(tab) {
+  heroTab = tab;
+  document.getElementById('heroTabCurve').classList.toggle('active', tab === 'curve');
+  document.getElementById('heroTabHist').classList.toggle('active', tab === 'history');
+  document.getElementById('heroPaneCurve').style.display = tab === 'curve' ? 'block' : 'none';
+  document.getElementById('heroPaneHistory').style.display = tab === 'history' ? 'block' : 'none';
+  if (tab === 'curve') drawCurveSvg('curveSvgHero'); else drawHistory();
+}
+
+function setBottomTab(tab) {
+  bottomTab = tab;
+  document.getElementById('btmTabStatus').classList.toggle('active', tab === 'status');
+  document.getElementById('btmTabAuto').classList.toggle('active', tab === 'auto');
+  document.getElementById('btmPaneStatus').style.display = tab === 'status' ? 'grid' : 'none';
+  document.getElementById('btmPaneAuto').style.display = tab === 'auto' ? 'grid' : 'none';
+}
+
+function applyLocale() {
+  const tr = I18N[currentLang] || I18N.en;
+  document.documentElement.lang = currentLang;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('navGroupMonitor', tr.navGroupMonitor);
+  set('navGroupSystem', tr.navGroupSystem);
+  set('navOverview', tr.navOverview);
+  set('navCurve', tr.navCurve);
+  set('navProcesses', tr.navProcesses);
+  set('navSettings', tr.navSettings);
+  set('titleOverview', tr.titleOverview);
+  set('titleCurvePage', tr.titleCurvePage);
+  set('titleProcPage', tr.titleProcPage);
+  set('titleSettingsPage', tr.titleSettingsPage);
+  set('btnSideCooldown', tr.resetHyst);
+  set('btnProcCooldown', tr.resetHyst);
+  set('btnMockBurst', tr.mockBurst);
+  set('lblGpuCard', tr.gpuCard);
+  set('lblFansCard', tr.fansCard);
+  set('heroSubtitle', tr.heroSubtitle);
+  set('heroTabCurve', tr.heroTabCurve);
+  set('heroTabHist', tr.heroTabHist);
+  set('btnApplyHero', tr.applyCurve);
+  set('btnApplyPage', tr.applyToEc);
+  set('btnRestorePage', tr.stockEc);
+  set('lblMiniCurve', tr.miniCurve);
+  set('curvePageHint', tr.curveHint);
+  set('lblStatusCard', tr.statusCard);
+  set('btmTabStatus', tr.btmStatus);
+  set('btmTabAuto', tr.btmAuto);
+  set('lblSubState', tr.subState);
+  set('lblSubEc', tr.subEc);
+  set('lblSubCd', tr.subCd);
+  set('lblSubTb', tr.subTb);
+  set('lblLoadCard', tr.loadCard);
+  set('btnViewProcs', tr.details);
+  set('loadCardSub', tr.cpuUtil);
+  set('lblCurrentReason', tr.currentReason);
+  set('lblActiveProcFull', tr.activeProcFull);
+  set('btnSaveSettings', tr.save);
+  set('lblLang', tr.lang);
+  set('lblLangSub', tr.langSub);
+  set('lblCooldown', tr.cooldown);
+  set('lblTurbo', tr.turbo);
+  set('lblTurboSub', tr.turboSub);
+  set('lblNvml', tr.nvml);
+  set('lblNvmlSub', tr.nvmlSub);
+  set('lblRestore', tr.restore);
+  set('lblRestoreSub', tr.restoreSub);
+  set('lblAutostart', tr.autostart);
+  set('lblAutostartSub', tr.autostartSub);
+  set('thAcc', tr.thAcc);
+  set('thDec', tr.thDec);
+
+  const cdVal = document.getElementById('numCooldownSecs').value || 6;
+  document.getElementById('lblCooldownSub').innerHTML =
+    `${tr.cooldownPre}<input type="number" id="numCooldownSecs" min="2" max="30" style="width:42px" value="${cdVal}" />${tr.cooldownPost}`;
+
+  document.querySelectorAll('#presetSegTop button, #presetSegPage button').forEach(btn => {
+    const p = btn.dataset.prof;
+    if (tr.presets[p]) btn.textContent = tr.presets[p];
+  });
+  document.querySelectorAll('#langSeg button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.lang === currentLang);
+  });
+}
+
+async function api(path, method = 'GET', body = null) {
+  const opts = { method, headers: {} };
+  if (body !== null) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+
+function markDirty() {
+  curveDirty = true;
+  document.getElementById('btnApplyHero').style.display = 'inline-block';
+}
+
+function syncSettingsControls(s) {
+  if (settingsLoaded) return;
+  settingsLoaded = true;
+  currentLang = s.language || 'en';
+  document.getElementById('chkCooldown').checked = !!s.smart.smart_cooldown_enabled;
+  document.getElementById('numCooldownSecs').value = s.smart.cooldown_idle_secs ?? 6;
+  document.getElementById('chkTurbo').checked = !!s.smart.idle_turbo_suppress_enabled;
+  document.getElementById('chkNvml').checked = !!s.smart.nvml_smart_poll;
+  document.getElementById('chkRestore').checked = !!s.smart.restore_stock_on_exit;
+  document.getElementById('chkAutostart').checked = !!s.autostart_enabled;
+  applyLocale();
+}
+
+function renderState(s) {
+  state = s;
+  syncSettingsControls(s);
+  const tr = I18N[currentLang] || I18N.en;
+  const tel = s.telemetry;
+
+  // Sidebar footer
+  const chipLabel = s.backend.mode === 'LiveEc' ? tr.modeEc : s.backend.mode === 'Mock' ? tr.modeSim : tr.modeRo;
+  document.getElementById('sfChip').textContent = chipLabel;
+  document.getElementById('sfProfile').textContent = `${s.active_profile_label} · ${s.system.daemon_ram_mb.toFixed(1)} ${tr.mb}`;
+  const sfDot = document.getElementById('sfDot');
+  sfDot.className = 'sf-dot' + (tel.cpu_temp >= 85 ? ' hot' : tel.fan1_rpm > 0 ? ' warn' : '');
+
+  document.getElementById('btnMockBurst').style.display = s.backend.mode === 'Mock' ? 'inline-block' : 'none';
+
+  const banner = document.getElementById('warnBanner');
+  if (s.last_error || !s.backend.writable) {
+    banner.style.display = 'block';
+    banner.textContent = s.last_error || s.backend.message;
+  } else {
+    banner.style.display = 'none';
+  }
+
+  // KPI 1: CPU
+  document.getElementById('kpiCpu').textContent = `${tel.cpu_temp}°C`;
+  document.getElementById('kpiCpuDelta').innerHTML = `<span class="${s.system.cpu_usage_pct > 50 ? 'bad' : 'good'}">${s.system.cpu_usage_pct.toFixed(0)}%</span> ${tr.load}`;
+  const cpuBadge = document.getElementById('cpuBadge');
+  cpuBadge.className = 'badge ' + (tel.cpu_temp >= 84 ? 'bad' : s.cpu_dt <= 0.1 ? 'good' : 'warn');
+  cpuBadge.innerHTML = `<span class="badge-dot"></span><span>${s.cpu_dt >= 0 ? '+' : ''}${s.cpu_dt.toFixed(1)}°C/s</span>`;
+
+  // KPI 2: GPU & Board
+  document.getElementById('kpiGpu').textContent = `${tel.gpu_temp}°C`;
+  document.getElementById('kpiGpuDelta').textContent = `${tr.board} ${tel.ic_temp}°C`;
+  const gpuBadge = document.getElementById('gpuBadge');
+  if (s.system.gpu_awake) {
+    gpuBadge.className = 'badge ' + (tel.gpu_temp >= 76 ? 'bad' : 'warn');
+    gpuBadge.innerHTML = `<span class="badge-dot"></span><span>${s.system.gpu_power_watts.toFixed(1)} ${tr.w}</span>`;
+  } else {
+    gpuBadge.className = 'badge good';
+    gpuBadge.innerHTML = `<span class="badge-dot"></span><span>${tr.asleep}</span>`;
+  }
+
+  // KPI 3: Fans
+  const maxRpm = Math.max(tel.fan1_rpm, tel.fan2_rpm);
+  document.getElementById('kpiFan1').textContent = `${tel.fan1_rpm.toLocaleString()} RPM`;
+  document.getElementById('kpiFanDelta').textContent = `${tr.fan2}: ${tel.fan2_rpm} · ${tr.target} ${tel.fan1_target_rpm}`;
+  const fanBadge = document.getElementById('fanBadge');
+  fanBadge.className = 'badge ' + (maxRpm === 0 ? 'good' : maxRpm >= 3400 ? 'bad' : 'muted');
+  fanBadge.innerHTML = `<span class="badge-dot"></span><span>${tr.step} ${tel.current_point + 1}/${tel.points_size}</span>`;
+
+  // Hero card
+  document.getElementById('heroHeadline').textContent = `${maxRpm.toLocaleString()} RPM`;
+  const vBadge = document.getElementById('verdictBadge');
+  vBadge.className = 'badge ' + (s.verdict.level === 'silent' ? 'good' : s.verdict.level === 'high' ? 'bad' : 'warn');
+  document.getElementById('verdictBadgeText').textContent = s.verdict.title;
+  document.getElementById('verdictDetailInline').textContent = s.verdict.detail;
+  document.getElementById('btnApplyHero').style.display = curveDirty ? 'inline-block' : 'none';
+
+  // Bottom status card
+  document.getElementById('powerText').textContent = `${s.system.on_ac ? tr.ac : tr.battery} · ${s.system.battery_pct}%`;
+  document.getElementById('subStateVal').textContent = s.smart_state_label;
+  document.getElementById('subStateSub').textContent = `Turbo: ${s.turbo_available ? s.turbo_label : '—'}`;
+  document.getElementById('subEcVal').textContent = `${s.power_mode_label || tel.power_mode}`;
+  document.getElementById('subEcSub').textContent = `${tr.resets}: ${s.cooldown_pulses}`;
+
+  document.getElementById('subCdVal').textContent = s.smart.smart_cooldown_enabled ? tr.on : tr.off;
+  document.getElementById('subCdSub').textContent = `${tr.idleTrig}: ${s.smart.cooldown_idle_secs}s`;
+  document.getElementById('subTbVal').textContent = s.smart.idle_turbo_suppress_enabled ? tr.suppressed : tr.enabled;
+  document.getElementById('subTbSub').textContent = `${tr.nvmlGuard}: ${s.smart.nvml_smart_poll ? tr.on : tr.off}`;
+
+  // Segmented thermal meter proportions
+  const cpuShare = Math.max(15, Math.min(60, tel.cpu_temp * 0.6));
+  const gpuShare = Math.max(15, Math.min(40, tel.gpu_temp * 0.45));
+  const icShare = Math.max(10, Math.min(30, tel.ic_temp * 0.35));
+  const rem = Math.max(8, 100 - cpuShare - gpuShare - icShare);
+  const meter = document.getElementById('segMeter').children;
+  if (meter.length === 4) {
+    meter[0].style.width = cpuShare + '%';
+    meter[1].style.width = gpuShare + '%';
+    meter[2].style.width = icShare + '%';
+    meter[3].style.width = rem + '%';
+  }
+
+  // Presets active state
+  document.querySelectorAll('#presetSegTop button, #presetSegPage button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.prof === s.active_profile);
+  });
+
+  // Load card + bars
+  document.getElementById('loadCardPct').textContent = `${s.system.cpu_usage_pct.toFixed(0)}%`;
+  const procs = (s.system.top_cpu_processes || []).slice(0, 5);
+  const barsEl = document.getElementById('procBars');
+  if (procs.length) {
+    barsEl.innerHTML = procs.map(p => {
+      const h = Math.max(12, Math.min(100, p.cpu_pct * 2.2));
+      const short = p.name.replace(/\.exe$/i, '');
+      return `<div class="pbar-col" title="${esc(p.name)} (${p.cpu_pct.toFixed(1)}%)">
+        <div class="pbar-track"><div class="pbar-fill" style="height:${h}%"></div></div>
+        <div class="pbar-name">${esc(short)}</div>
+      </div>`;
+    }).join('');
+  } else {
+    barsEl.innerHTML = `<div style="color:var(--text-3);font-size:12px;align-self:center;">${tr.procEmpty}</div>`;
+  }
+
+  // Processes page
+  document.getElementById('procVerdictTitle').textContent = s.verdict.title;
+  document.getElementById('procVerdictDetail').textContent = s.verdict.detail;
+  const fullRows = [];
+  for (const gp of (s.system.gpu_processes || [])) {
+    fullRows.push(`<div class="proc-row"><span>[GPU] ${esc(gp.name)}</span><span class="mono" style="color:var(--coral)">${(gp.gpu_vram_mb||0).toFixed(0)} ${tr.mb}</span></div>`);
+  }
+  for (const cp of (s.system.top_cpu_processes || [])) {
+    fullRows.push(`<div class="proc-row"><span>${esc(cp.name)}</span><span class="mono" style="color:var(--emerald)">${cp.cpu_pct.toFixed(1)}%</span></div>`);
+  }
+  document.getElementById('procListFull').innerHTML = fullRows.length
+    ? fullRows.join('')
+    : `<div style="color:var(--text-3);font-size:12px;">${tr.procEmpty}</div>`;
+
+  // Curve data
+  if (!curveDirty) {
+    editedCurve = JSON.parse(JSON.stringify(s.curve));
+    document.getElementById('chkMiniCurve').checked = !!editedCurve.minifancurve_on_cool;
+    renderCurveTable();
+  }
+  if (currentPage === 'overview' && heroTab === 'curve') drawCurveSvg('curveSvgHero');
+  if (currentPage === 'curve') drawCurveSvg('curveSvgPage');
+}
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function renderCurveTable() {
+  if (!editedCurve) return;
+  const activeStep = state ? state.telemetry.current_point : -1;
+  document.getElementById('curveBody').innerHTML = editedCurve.points.map((p, i) => `
+    <tr class="${i === activeStep ? 'active-step' : ''}">
+      <td>${i + 1}</td>
+      <td><input type="number" min="0" max="50" value="${p.speed1}" onchange="editPt(${i},'speed',this.value)" /> <span style="color:var(--text-3)">00</span></td>
+      <td>
+        <input type="number" min="35" max="127" value="${p.cpu_max}" onchange="editPt(${i},'cpu_max',this.value)" /> /
+        <input type="number" min="0" max="127" value="${p.cpu_min}" onchange="editPt(${i},'cpu_min',this.value)" />
+      </td>
+      <td>
+        <input type="number" min="35" max="127" value="${p.gpu_max}" onchange="editPt(${i},'gpu_max',this.value)" /> /
+        <input type="number" min="0" max="127" value="${p.gpu_min}" onchange="editPt(${i},'gpu_min',this.value)" />
+      </td>
+      <td>
+        <input type="number" min="30" max="127" value="${p.ic_max}" onchange="editPt(${i},'ic_max',this.value)" /> /
+        <input type="number" min="0" max="127" value="${p.ic_min}" onchange="editPt(${i},'ic_min',this.value)" />
+      </td>
+      <td><input type="number" min="1" max="20" style="width:38px" value="${p.accel}" onchange="editPt(${i},'accel',this.value)" /></td>
+      <td><input type="number" min="1" max="20" style="width:38px" value="${p.decel}" onchange="editPt(${i},'decel',this.value)" /></td>
+    </tr>
+  `).join('');
+}
+
+function editPt(idx, field, raw) {
+  if (!editedCurve) return;
+  const v = Math.max(0, Math.min(255, parseInt(raw, 10) || 0));
+  const p = editedCurve.points[idx];
+  if (field === 'speed') {
+    p.speed1 = Math.min(50, v);
+    p.speed2 = p.speed1;
+  } else {
+    p[field] = v;
+  }
+  markDirty();
+  drawCurveSvg('curveSvgHero');
+  drawCurveSvg('curveSvgPage');
+}
+
+const SVG_W = 760, SVG_H = 224;
+const PAD = { l: 46, r: 22, t: 18, b: 34 };
+const MIN_T = 35, MAX_T = 95, MAX_RPM = 5000;
+const xForT = t => PAD.l + ((t - MIN_T) / (MAX_T - MIN_T)) * (SVG_W - PAD.l - PAD.r);
+const yForRpm = r => PAD.t + (1 - r / MAX_RPM) * (SVG_H - PAD.t - PAD.b);
+const tForX = x => Math.round(MIN_T + ((x - PAD.l) / (SVG_W - PAD.l - PAD.r)) * (MAX_T - MIN_T));
+const rpmForY = y => Math.round((1 - (y - PAD.t) / (SVG_H - PAD.t - PAD.b)) * MAX_RPM / 100) * 100;
+
+function drawCurveSvg(svgId) {
+  const svg = document.getElementById(svgId);
+  if (!svg || !editedCurve) return;
+  const pts = editedCurve.points;
+  const gid = 'grad_' + svgId;
+  let out = `<defs>
+    <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>`;
+
+  // Grid
+  for (let r = 0; r <= 5000; r += 1000) {
+    const y = yForRpm(r);
+    out += `<line x1="${PAD.l}" y1="${y}" x2="${SVG_W - PAD.r}" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>`;
+    out += `<text x="${PAD.l - 10}" y="${y + 3.5}" fill="#5b5b65" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" text-anchor="end">${r}</text>`;
+  }
+  for (let temp = 40; temp <= 90; temp += 10) {
+    const x = xForT(temp);
+    out += `<text x="${x}" y="${SVG_H - 10}" fill="#5b5b65" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" text-anchor="middle">${temp}°C</text>`;
+  }
+
+  const coords = pts.map(p => {
+    const tPlot = p.cpu_max === 127 ? MAX_T : Math.max(MIN_T, Math.min(MAX_T, p.cpu_max));
+    return [xForT(tPlot), yForRpm(p.speed1 * 100)];
+  });
+
+  if (coords.length >= 2) {
+    const lineD = coords.map((c, i) => (i === 0 ? 'M' : 'L') + c[0].toFixed(1) + ',' + c[1].toFixed(1)).join(' ');
+    const areaD = lineD + ` L${coords[coords.length - 1][0].toFixed(1)},${yForRpm(0)} L${coords[0][0].toFixed(1)},${yForRpm(0)} Z`;
+    out += `<path d="${areaD}" fill="url(#${gid})"/>`;
+    out += `<path d="${lineD}" fill="none" stroke="#e4e4e7" stroke-width="1.8"/>`;
+  }
+
+  // Reference-style live vertical hairline + floating tooltip + white X-axis pill
+  if (state) {
+    const curT = state.telemetry.cpu_temp;
+    const clampedT = Math.max(MIN_T, Math.min(MAX_T, curT));
+    const tx = xForT(clampedT);
+    const activeIdx = Math.min(state.telemetry.current_point, pts.length - 1);
+    const targetRpm = state.telemetry.fan1_target_rpm;
+    const ty = yForRpm(targetRpm);
+
+    out += `<line x1="${tx}" y1="${PAD.t}" x2="${tx}" y2="${SVG_H - PAD.b}" stroke="rgba(255,255,255,0.45)" stroke-width="1"/>`;
+    out += `<circle cx="${tx}" cy="${ty}" r="4" fill="#ffffff" stroke="#0b0b0d" stroke-width="1.5"/>`;
+
+    // White X-axis pill (like "Feb 17")
+    const pillW = 46, pillH = 20;
+    const pillX = Math.max(PAD.l, Math.min(SVG_W - PAD.r - pillW, tx - pillW / 2));
+    out += `<rect x="${pillX}" y="${SVG_H - 25}" width="${pillW}" height="${pillH}" rx="10" fill="#f4f4f5"/>`;
+    out += `<text x="${pillX + pillW / 2}" y="${SVG_H - 11.5}" fill="#09090b" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" font-weight="600" text-anchor="middle">${curT}°C</text>`;
+
+    // Floating dark tooltip box (prefer left of vertical hairline so it avoids the rising curve)
+    const boxW = 132, boxH = 42;
+    const boxX = tx - boxW - 12 >= PAD.l + 4 ? tx - boxW - 12 : tx + 12;
+    const boxY = Math.max(PAD.t + 4, Math.min(SVG_H - PAD.b - boxH - 12, ty - boxH - 8));
+    out += `<rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" rx="8" fill="#18181c" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
+    out += `<text x="${boxX + 10}" y="${boxY + 16}" fill="#8e8e98" font-family="Segoe UI, sans-serif" font-size="10.5">CPU ${curT}°C · #${activeIdx + 1}</text>`;
+    out += `<circle cx="${boxX + 13}" cy="${boxY + 29}" r="3" fill="${targetRpm === 0 ? '#34d399' : '#f4f4f5'}"/>`;
+    out += `<text x="${boxX + 21}" y="${boxY + 32.5}" fill="#f4f4f5" font-family="Cascadia Mono, Consolas, monospace" font-size="11" font-weight="600">${targetRpm.toLocaleString()} RPM</text>`;
+  }
+
+  const activeStep = state ? state.telemetry.current_point : -1;
+  coords.forEach((c, i) => {
+    const isAct = i === activeStep;
+    out += `<circle cx="${c[0]}" cy="${c[1]}" r="${isAct ? 6 : 4.5}" fill="${isAct ? '#34d399' : '#a1a1aa'}" stroke="#0b0b0d" stroke-width="1.8" style="cursor:grab" data-idx="${i}"/>`;
+  });
+
+  svg.innerHTML = out;
+}
+
+['curveSvgHero', 'curveSvgPage'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', e => {
+    const idx = e.target.getAttribute('data-idx');
+    if (idx !== null) {
+      dragState = { idx: parseInt(idx, 10), svgEl: el };
+      el.setPointerCapture(e.pointerId);
+    }
+  });
+  el.addEventListener('pointermove', e => {
+    if (dragState.idx < 0 || dragState.svgEl !== el || !editedCurve) return;
+    const rect = el.getBoundingClientRect();
+    const sx = ((e.clientX - rect.left) / rect.width) * SVG_W;
+    const sy = ((e.clientY - rect.top) / rect.height) * SVG_H;
+
+    const p = editedCurve.points[dragState.idx];
+    const isLast = dragState.idx + 1 === editedCurve.points.length;
+    const newRpmH = Math.max(0, Math.min(50, Math.round(rpmForY(sy) / 100)));
+
+    if (!isLast || p.cpu_max !== 127) {
+      const minAllowedT = dragState.idx > 0 ? editedCurve.points[dragState.idx - 1].cpu_max + 1 : 35;
+      const maxAllowedT = !isLast && editedCurve.points[dragState.idx + 1].cpu_max === 127 ? 92 : (isLast ? 92 : editedCurve.points[dragState.idx + 1].cpu_max - 1);
+      const newT = Math.max(minAllowedT, Math.min(maxAllowedT, tForX(sx)));
+      const deltaT = newT - p.cpu_max;
+      p.cpu_max = newT;
+      if (dragState.idx > 0) p.cpu_min = Math.max(0, Math.min(newT - 2, p.cpu_min + deltaT));
+    }
+    p.speed1 = newRpmH;
+    p.speed2 = newRpmH;
+    markDirty();
+    drawCurveSvg('curveSvgHero');
+    drawCurveSvg('curveSvgPage');
+    renderCurveTable();
+  });
+  el.addEventListener('pointerup', () => { dragState.idx = -1; });
+});
+
+function drawHistory() {
+  const cvs = document.getElementById('histCanvasHero');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  const W = cvs.width, H = cvs.height;
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  for (let v = 20; v <= 80; v += 20) {
+    const y = H - (v / 100) * H;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  if (!historyData || historyData.length < 2) return;
+
+  // White-to-transparent vertical wash under CPU trace (matching reference)
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+  grad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+
+  ctx.beginPath();
+  historyData.forEach((pt, idx) => {
+    const x = (idx / (historyData.length - 1)) * W;
+    const y = H - (Math.max(0, Math.min(100, pt.cpu_temp)) / 100) * H;
+    if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  const plot = (getter, color, dashed = false) => {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.7;
+    if (dashed) ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    historyData.forEach((pt, idx) => {
+      const x = (idx / (historyData.length - 1)) * W;
+      const val = Math.max(0, Math.min(100, getter(pt)));
+      const y = H - (val / 100) * H;
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  plot(p => p.ic_temp, '#52525b', false);
+  plot(p => p.gpu_temp, '#71717a', false);
+  plot(p => p.fan1_rpm / 100, '#34d399', true);
+  plot(p => p.cpu_temp, '#f4f4f5', false);
+}
+
+async function setProfile(prof) {
+  try {
+    curveDirty = false;
+    const s = await api('/api/profile', 'POST', { profile: prof });
+    renderState(s);
+  } catch (e) { alert(e.message); }
+}
+
+async function applyCurve() {
+  if (!editedCurve) return;
+  try {
+    editedCurve.minifancurve_on_cool = document.getElementById('chkMiniCurve').checked;
+    const s = await api('/api/curve', 'POST', editedCurve);
+    curveDirty = false;
+    renderState(s);
+  } catch (e) { alert(e.message); }
+}
+
+async function manualCooldown() {
+  try {
+    const s = await api('/api/cooldown', 'POST', {});
+    renderState(s);
+  } catch (e) { alert(e.message); }
+}
+
+async function restoreStock() {
+  try {
+    curveDirty = false;
+    const s = await api('/api/restore-stock', 'POST', {});
+    renderState(s);
+  } catch (e) { alert(e.message); }
+}
+
+async function switchLanguage(lang) {
+  currentLang = lang;
+  applyLocale();
+  if (!state) return;
+  try {
+    const s = await api('/api/settings', 'POST', {
+      smart: state.smart,
+      autostart_enabled: null,
+      language: lang,
+    });
+    renderState(s);
+  } catch (e) { alert(e.message); }
+}
+
+async function saveSettings() {
+  if (!state) return;
+  const smart = {
+    ...state.smart,
+    smart_cooldown_enabled: document.getElementById('chkCooldown').checked,
+    cooldown_idle_secs: Math.max(2, Math.min(30, parseInt(document.getElementById('numCooldownSecs').value, 10) || 6)),
+    idle_turbo_suppress_enabled: document.getElementById('chkTurbo').checked,
+    nvml_smart_poll: document.getElementById('chkNvml').checked,
+    restore_stock_on_exit: document.getElementById('chkRestore').checked,
+  };
+  const autostart_enabled = document.getElementById('chkAutostart').checked;
+  try {
+    const s = await api('/api/settings', 'POST', { smart, autostart_enabled, language: currentLang });
+    settingsLoaded = false;
+    renderState(s);
+  } catch (e) { alert(e.message); }
+}
+
+async function triggerMock() {
+  try {
+    const s = await api('/api/mock-load', 'POST', { cpu_load: 82, gpu_load: 65 });
+    renderState(s);
+  } catch (e) { alert(e.message); }
+}
+
+async function poll() {
+  try {
+    const [s, h] = await Promise.all([api('/api/state'), api('/api/history')]);
+    historyData = h;
+    renderState(s);
+    if (currentPage === 'overview' && heroTab === 'history') drawHistory();
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+applyLocale();
+poll();
+setInterval(poll, 1000);
+</script>
+</body>
+</html>
