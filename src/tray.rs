@@ -3,8 +3,9 @@ use crate::config::{Language, ProfileId};
 use crate::controller::AppController;
 use crate::ec::BackendMode;
 use std::os::windows::process::CommandExt;
-use std::process::Command;
-use std::sync::{Arc, OnceLock};
+use std::process::{Child, Command};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Graphics::Gdi::{CreateBitmap, DeleteObject, HBITMAP};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -46,7 +47,12 @@ struct TrayCtx {
 
 unsafe impl Send for TrayCtx {}
 
-static TRAY_CTX: OnceLock<std::sync::Mutex<TrayCtx>> = OnceLock::new();
+static TRAY_CTX: OnceLock<Mutex<TrayCtx>> = OnceLock::new();
+static UI_SPAWN_GUARD: OnceLock<Mutex<(Option<Child>, Option<Instant>)>> = OnceLock::new();
+
+fn ui_guard() -> &'static Mutex<(Option<Child>, Option<Instant>)> {
+    UI_SPAWN_GUARD.get_or_init(|| Mutex::new((None, None)))
+}
 
 pub fn run_tray_loop(ctrl: Arc<AppController>, port: u16) -> Result<(), String> {
     let _ = TRAY_CTX.set(std::sync::Mutex::new(TrayCtx {
@@ -100,23 +106,67 @@ pub fn run_tray_loop(ctrl: Arc<AppController>, port: u16) -> Result<(), String> 
     Ok(())
 }
 
-pub fn open_or_focus_ui(port: u16) {
+pub fn focus_existing_ui() -> bool {
     let title = to_wide("LegionFlow");
     unsafe {
         if let Ok(hwnd) = FindWindowW(None, PCWSTR(title.as_ptr())) {
             if !hwnd.0.is_null() {
                 let _ = ShowWindow(hwnd, SW_RESTORE);
                 let _ = SetForegroundWindow(hwnd);
+                return true;
+            }
+        }
+    }
+    false
+}
+
+pub fn open_or_focus_ui(port: u16) {
+    if focus_existing_ui() {
+        return;
+    }
+
+    let Ok(mut guard) = ui_guard().lock() else {
+        return;
+    };
+
+    // If a previously spawned --ui child is still alive (including during WebView2 startup),
+    // never spawn a duplicate.
+    if let Some(child) = guard.0.as_mut() {
+        match child.try_wait() {
+            Ok(None) => {
+                let _ = focus_existing_ui();
                 return;
+            }
+            _ => {
+                guard.0 = None;
             }
         }
     }
 
+    if let Some(last) = guard.1 {
+        if last.elapsed() < Duration::from_millis(1500) {
+            return;
+        }
+    }
+
     if let Ok(exe) = std::env::current_exe() {
-        let _ = Command::new(exe)
+        if let Ok(child) = Command::new(exe)
             .args(["--ui", "--port", &port.to_string()])
             .creation_flags(CREATE_NO_WINDOW)
-            .spawn();
+            .spawn()
+        {
+            guard.0 = Some(child);
+            guard.1 = Some(Instant::now());
+        }
+    }
+}
+
+fn close_spawned_ui() {
+    if let Ok(mut guard) = ui_guard().lock() {
+        if let Some(mut child) = guard.0.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
     }
 }
 
@@ -133,7 +183,7 @@ unsafe extern "system" fn wnd_proc(
         }
         WM_TRAY => {
             let ev = (lparam.0 as u32) & 0xFFFF;
-            if ev == WM_LBUTTONUP || ev == WM_LBUTTONDBLCLK {
+            if ev == WM_LBUTTONUP {
                 if let Some(ctx) = TRAY_CTX.get() {
                     if let Ok(g) = ctx.lock() {
                         open_or_focus_ui(g.port);
@@ -191,6 +241,7 @@ fn handle_command(hwnd: HWND, cmd: usize) {
             let _ = ctrl.update_settings(smart, Some(next), None);
         }
         CMD_EXIT => {
+            close_spawned_ui();
             ctrl.shutdown();
             unsafe {
                 remove_tray_icon(hwnd);

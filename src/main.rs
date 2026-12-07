@@ -14,7 +14,35 @@ use controller::AppController;
 use ec::{EcBackend, LiveEfcnBackend, MockEcBackend, MonitorOnlyBackend};
 use std::sync::Arc;
 use std::time::Duration;
+use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE};
 use windows::Win32::System::Console::{AttachConsole, ATTACH_PARENT_PROCESS};
+use windows::Win32::System::Threading::CreateMutexW;
+use windows::core::PCWSTR;
+
+struct DaemonMutexGuard(HANDLE);
+
+impl Drop for DaemonMutexGuard {
+    fn drop(&mut self) {
+        if !self.0.is_invalid() {
+            unsafe {
+                let _ = CloseHandle(self.0);
+            }
+        }
+    }
+}
+
+fn acquire_daemon_mutex() -> Option<DaemonMutexGuard> {
+    let mut name: Vec<u16> = "Local\\LegionFlowDaemonSingleInstance".encode_utf16().collect();
+    name.push(0);
+    unsafe {
+        let h = CreateMutexW(None, false, PCWSTR(name.as_ptr())).ok()?;
+        if GetLastError() == ERROR_ALREADY_EXISTS {
+            let _ = CloseHandle(h);
+            return None;
+        }
+        Some(DaemonMutexGuard(h))
+    }
+}
 
 fn attach_parent_console_if_cli() {
     unsafe {
@@ -120,6 +148,19 @@ fn main() {
 
     let is_mock = args.iter().any(|a| a == "--mock");
     let open_ui_on_start = args.iter().any(|a| a == "--open-ui");
+
+    // Prevent duplicate daemon instances; if already running, just open/focus its UI
+    let _daemon_guard = if !is_mock {
+        match acquire_daemon_mutex() {
+            Some(g) => Some(g),
+            None => {
+                tray::open_or_focus_ui(38421);
+                return;
+            }
+        }
+    } else {
+        None
+    };
 
     let backend: Arc<dyn EcBackend> = if is_mock {
         Arc::new(MockEcBackend::new(config::preset_smart_silent()))

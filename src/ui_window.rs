@@ -4,9 +4,38 @@ use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoop};
 use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
 use tao::window::{Icon, WindowBuilder};
-use windows::Win32::Foundation::{BOOL, HWND};
+use windows::Win32::Foundation::{
+    CloseHandle, GetLastError, BOOL, ERROR_ALREADY_EXISTS, HANDLE, HWND,
+};
 use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
+use windows::Win32::System::Threading::CreateMutexW;
+use windows::core::PCWSTR;
 use wry::{WebContext, WebViewBuilder};
+
+struct SingleInstanceGuard(HANDLE);
+
+impl Drop for SingleInstanceGuard {
+    fn drop(&mut self) {
+        if !self.0.is_invalid() {
+            unsafe {
+                let _ = CloseHandle(self.0);
+            }
+        }
+    }
+}
+
+fn acquire_ui_mutex() -> Option<SingleInstanceGuard> {
+    let mut name: Vec<u16> = "Local\\LegionFlowUiSingleInstance".encode_utf16().collect();
+    name.push(0);
+    unsafe {
+        let h = CreateMutexW(None, false, PCWSTR(name.as_ptr())).ok()?;
+        if GetLastError() == ERROR_ALREADY_EXISTS {
+            let _ = CloseHandle(h);
+            return None;
+        }
+        Some(SingleInstanceGuard(h))
+    }
+}
 
 fn sdf_rrect(px: f32, py: f32, x0: f32, y0: f32, x1: f32, y1: f32, r: f32) -> f32 {
     let cx = (x0 + x1) * 0.5;
@@ -93,6 +122,11 @@ fn build_app_icon(size: u32) -> Option<Icon> {
 }
 
 pub fn run_ui_window(port: u16) -> Result<(), String> {
+    let Some(_ui_guard) = acquire_ui_mutex() else {
+        let _ = crate::tray::focus_existing_ui();
+        return Ok(());
+    };
+
     let event_loop = EventLoop::new();
     let window = WindowBuilder::new()
         .with_title("LegionFlow")
